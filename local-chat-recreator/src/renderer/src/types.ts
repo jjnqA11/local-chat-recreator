@@ -1,0 +1,57 @@
+export type Sender = {
+    id: string
+    username: string
+    avatar: string
+    color: string
+    tag?: string
+}
+
+export type Rect = { x: number; y: number; w: number; h: number }
+
+export type Message = {
+    id: string
+    senderId: string
+    type: 'text' | 'image'
+    content: string
+    timestamp: string
+    sourceImage?: string
+    sourceId?: string
+    bounds?: Rect
+}
+
+export type SourceImage = { id: string; name: string; dataUrl: string }
+
+export type BgMode = 'solid' | 'gradient' | 'neon' | 'image'
+
+export type Project = {
+    senders: Sender[]
+    messages: Message[]
+    sources: SourceImage[]
+    theme: 'dark' | 'light'
+    width: number
+    fontSize: number
+    date: string
+    showWatermark: boolean
+
+    viewStyle: 'messenger' | 'discord'
+    aspect: '9:16' | '16:9'
+    groupName: string
+    groupAvatar: string
+    subtitle: string
+    meId: string
+    showNames: boolean
+    showStatus: boolean
+    showInput: boolean
+    statusTime: string
+    bgMode: BgMode
+    bgColor1: string
+    bgColor2: string
+    bgAngle: number
+    bgImage: string
+    glow: boolean
+    meColor: string
+    otherColor: string
+    zoom: number
+    cornerRadius: number
+}
+
