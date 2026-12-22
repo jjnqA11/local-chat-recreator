@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { toPng } from 'html-to-image'
-import { useStore, markReady } from './store'
+import { useStore, markReady, refreshStickers } from './store'
 import { Editor } from './components/Editor'
 import { SourcePanel } from './components/SourcePanel'
 import { DiscordPreview } from './components/DiscordPreview'
@@ -23,10 +23,21 @@ export default function App() {
   const reset = useStore((s) => s.reset)
 
   useEffect(() => {
-    window.api.loadProject().then((raw) => {
-      if (raw) hydrate(JSON.parse(raw))
+    const load = async (): Promise<void> => {
+      const raw = await window.api.loadProject()
+      if (raw) {
+        const project = JSON.parse(raw)
+        const old = project.stickers
+        delete project.stickers
+        hydrate(project)
+        if (Array.isArray(old)) {
+          for (const s of old) await window.api.saveSticker(s.name, s.dataUrl)
+        }
+      }
       markReady()
-    })
+      await refreshStickers()
+    }
+    void load()
   }, [hydrate])
 
   // Ctrl+F mở hộp tìm kiếm

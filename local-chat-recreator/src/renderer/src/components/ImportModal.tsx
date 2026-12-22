@@ -81,8 +81,14 @@ export function ImportModal({ onClose }: { onClose: () => void }) {
             return {
                 id: nanoid(),
                 senderId: idFor[labelKey(d.label)],
-                type: d.isImage ? 'image' : 'text',
-                content: d.isImage ? '' : d.text,
+                type: d.kind ?? (d.isImage ? 'image' : 'text'),
+                content: d.kind ? d.text : d.isImage ? '' : d.text,
+                title:
+                    d.kind === 'location'
+                        ? 'Vị trí trực tiếp'
+                        : d.kind === 'call'
+                            ? 'Đã nhỡ cuộc gọi thoại'
+                            : undefined,
                 sourceImage: d.isImage && d.text ? d.text : undefined,
                 timestamp: t
             }

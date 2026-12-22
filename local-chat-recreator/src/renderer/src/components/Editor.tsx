@@ -1,4 +1,5 @@
 import { useStore, fileToDataUrl } from '../store'
+import { StickerPicker } from './StickerPicker'
 import { EMOJIS, FEMALE, GROUP_NAME, MALE, emojiAvatar, randomCast } from '../characters'
 
 export function Editor() {
@@ -8,7 +9,7 @@ export function Editor() {
         if (f) s.updateSender(id, { avatar: await fileToDataUrl(f) })
     }
     const onAttach = async (id: string, f?: File) => {
-        if (f) s.updateMessage(id, { type: 'image', content: await fileToDataUrl(f) })
+        if (f) s.updateMessage(id, { type: 'image', content: await fileToDataUrl(f), sticker: false })
     }
 
     const applyCats = () => {
@@ -108,21 +109,102 @@ export function Editor() {
                         <button onClick={() => s.moveMessage(m.id, 1)}>↓</button>
                         <button onClick={() => s.removeMessage(m.id)}>✕</button>
                     </div>
-                    {m.type === 'text' ? (
+                    {m.type === 'text' && (
                         <textarea
                             value={m.content}
                             rows={2}
                             onChange={(e) => s.updateMessage(m.id, { content: e.target.value })}
                         />
-                    ) : m.content ? (
-                        <img src={m.content} style={{ maxWidth: 160 }} />
-                    ) : (
-                        <div style={{ opacity: 0.7 }}>[Ảnh trống] {m.sourceImage} — chọn file bên dưới</div>
                     )}
-                    <input type="file" accept="image/*" onChange={(e) => onAttach(m.id, e.target.files?.[0])} />
+
+                    {m.type === 'image' &&
+                        (m.content ? (
+                            <img src={m.content} style={{ maxWidth: 160 }} />
+                        ) : (
+                            <div style={{ opacity: 0.7 }}>[Ảnh trống] {m.sourceImage} — chọn file bên dưới</div>
+                        ))}
+
+                    {(m.type === 'text' || m.type === 'image') && (
+                        <input type="file" accept="image/*" onChange={(e) => onAttach(m.id, e.target.files?.[0])} />
+                    )}
+                    {m.type === 'image' && <StickerPicker id={m.id} />}
+
+                    {m.type === 'voice' && (
+                        <div className="row">
+                            <span>🎤 Voice, thời lượng</span>
+                            <input
+                                className="time"
+                                value={m.content}
+                                onChange={(e) => s.updateMessage(m.id, { content: e.target.value })}
+                            />
+                        </div>
+                    )}
+
+                    {m.type === 'location' && (
+                        <>
+                            <div className="row">
+                                <span>📍</span>
+                                <input
+                                    value={m.title ?? ''}
+                                    placeholder="Vị trí trực tiếp"
+                                    onChange={(e) => s.updateMessage(m.id, { title: e.target.value })}
+                                />
+                            </div>
+                            <input
+                                style={{ width: '100%' }}
+                                value={m.content}
+                                placeholder="Dòng phụ, ví dụ: Thanh đang chia sẻ"
+                                onChange={(e) => s.updateMessage(m.id, { content: e.target.value })}
+                            />
+                            <div style={{ fontSize: 12, opacity: 0.7 }}>Ảnh bản đồ riêng (không bắt buộc):</div>
+                            <input
+                                type="file"
+                                accept="image/*"
+                                onChange={async (e) => {
+                                    const f = e.target.files?.[0]
+                                    if (f) s.updateMessage(m.id, { media: await fileToDataUrl(f) })
+                                }}
+                            />
+                            {m.media && <button onClick={() => s.updateMessage(m.id, { media: '' })}>Gỡ ảnh bản đồ</button>}
+                        </>
+                    )}
+
+                    {m.type === 'call' && (
+                        <div className="row">
+                            <select
+                                value={m.title ?? 'Đã nhỡ cuộc gọi thoại'}
+                                onChange={(e) => s.updateMessage(m.id, { title: e.target.value })}
+                            >
+                                <option>Đã nhỡ cuộc gọi thoại</option>
+                                <option>Đã nhỡ cuộc gọi video</option>
+                            </select>
+                            <input
+                                className="time"
+                                value={m.content}
+                                onChange={(e) => s.updateMessage(m.id, { content: e.target.value })}
+                            />
+                        </div>
+                    )}
                 </div>
             ))}
-            <button onClick={() => s.addMessage()}>+ Thêm tin nhắn</button>
+            <div className="row wrap">
+                <button onClick={() => s.addMessage()}>+ Tin nhắn</button>
+                <button onClick={() => s.addMessage({ type: 'voice', content: '0:03' })}>+ 🎤 Voice</button>
+                <button
+                    onClick={() =>
+                        s.addMessage({ type: 'location', title: 'Vị trí trực tiếp', content: 'Đang chia sẻ' })
+                    }
+                >
+                    + 📍 Vị trí
+                </button>
+                <button
+                    onClick={() =>
+                        s.addMessage({ type: 'call', title: 'Đã nhỡ cuộc gọi thoại', content: '21:35' })
+                    }
+                >
+                    + 📞 Cuộc gọi nhỡ
+                </button>
+            </div>
         </div>
     )
 }

@@ -62,6 +62,16 @@ export function StylePanel({ onClose }: { onClose: () => void }) {
                 />
             </div>
             <div className="fld">
+                <span>Bo góc sticker ({s.stickerRadius}%)</span>
+                <input
+                    type="range"
+                    min={0}
+                    max={50}
+                    value={s.stickerRadius}
+                    onChange={(e) => set({ stickerRadius: +e.target.value })}
+                />
+            </div>
+            <div className="fld">
                 <span>Tỷ lệ</span>
                 <select value={s.aspect} onChange={(e) => set({ aspect: e.target.value as Project['aspect'] })}>
                     <option value="9:16">9:16 dọc (1080×1920)</option>
@@ -127,6 +137,10 @@ export function StylePanel({ onClose }: { onClose: () => void }) {
                 <span>Nhãn bản quyền Mồn Lèo Studio</span>
                 <input type="checkbox" checked={s.showWatermark} onChange={(e) => set({ showWatermark: e.target.checked })} />
             </label>
+            <div className="fld">
+                <span>Màu chữ nhãn bản quyền</span>
+                <input type="color" value={s.markColor} onChange={(e) => set({ markColor: e.target.value })} />
+            </div>
 
             <h4>Nền</h4>
             <div className="presets">
@@ -140,6 +154,17 @@ export function StylePanel({ onClose }: { onClose: () => void }) {
                         {x.name}
                     </button>
                 ))}
+            </div>
+            <div className="fld">
+                <span>Nhập ảnh làm nền</span>
+                <input
+                    type="file"
+                    accept="image/*"
+                    onChange={async (e) => {
+                        const f = e.target.files?.[0]
+                        if (f) set({ bgMode: 'image', bgImage: await fileToDataUrl(f) })
+                    }}
+                />
             </div>
             <div className="fld">
                 <span>Kiểu nền</span>
@@ -169,10 +194,21 @@ export function StylePanel({ onClose }: { onClose: () => void }) {
                 </div>
             )}
             {s.bgMode === 'image' && (
-                <div className="fld">
-                    <span>Ảnh nền</span>
-                    <input type="file" accept="image/*" onChange={(e) => pickFile(e.target.files?.[0], 'bgImage')} />
-                </div>
+                <>
+                    <div className="fld">
+                        <span>Ảnh nền</span>
+                        <input type="file" accept="image/*" onChange={(e) => pickFile(e.target.files?.[0], 'bgImage')} />
+                    </div>
+                    <div className="fld">
+                        <span>Độ mờ ({s.bgBlur}px)</span>
+                        <input type="range" min={0} max={40} value={s.bgBlur} onChange={(e) => set({ bgBlur: +e.target.value })} />
+                    </div>
+                    <div className="fld">
+                        <span>Độ tối ({s.bgDim}%)</span>
+                        <input type="range" min={0} max={80} value={s.bgDim} onChange={(e) => set({ bgDim: +e.target.value })} />
+                    </div>
+                    {s.bgImage && <button onClick={() => set({ bgImage: '' })}>Gỡ ảnh nền</button>}
+                </>
             )}
 
             <h4>Bong bóng</h4>

@@ -1,6 +1,41 @@
-node_modules
-dist
-out
+# Thư viện cài đặt (npm install tạo lại được)
+node_modules/
+
+# Kết quả build
+dist/
+out/
+build/*
+!build/icon.*
+!build/entitlements.mac.plist
+
+# Log
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Biến môi trường, khóa bí mật
+.env
+.env.*
+!.env.example
+
+# Dữ liệu người dùng (tin nhắn, ảnh chat, avatar)
+projects/
+*.project.json
+project.json
+exports/
+*.local.json
+
+# Công cụ biên tập và hệ điều hành
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+.idea/
 .DS_Store
+Thumbs.db
+desktop.ini
+
+# Cache
 .eslintcache
-*.log*
+*.tsbuildinfo
+.cache/

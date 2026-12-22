@@ -5,7 +5,12 @@ const api = {
   loadProject: (): Promise<string | null> => ipcRenderer.invoke('project:load'),
   saveProject: (json: string): Promise<boolean> => ipcRenderer.invoke('project:save', json),
   exportPng: (dataUrl: string): Promise<boolean> => ipcRenderer.invoke('export:png', dataUrl),
-  exportPngs: (dataUrls: string[]): Promise<boolean> => ipcRenderer.invoke('export:pngs', dataUrls)
+  exportPngs: (dataUrls: string[]): Promise<boolean> => ipcRenderer.invoke('export:pngs', dataUrls),
+  listStickers: (): Promise<{ name: string; dataUrl: string }[]> => ipcRenderer.invoke('stickers:list'),
+  openStickerDir: (): Promise<string> => ipcRenderer.invoke('stickers:open'),
+  importStickers: (): Promise<number> => ipcRenderer.invoke('stickers:import'),
+  saveSticker: (name: string, dataUrl: string): Promise<boolean> =>
+    ipcRenderer.invoke('stickers:save', name, dataUrl)
 }
 
 if (process.contextIsolated) {

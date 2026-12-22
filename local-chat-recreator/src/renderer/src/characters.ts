@@ -68,3 +68,23 @@ export function randomCast(n: number): { username: string; avatar: string; color
         return { username: names[i % names.length], avatar: emojiAvatar(emoji, color), color }
     })
 }
+
+export const STICKER_EMOJIS = [
+    '😂', '🤣', '😭', '🥺', '😡', '😱', '🙄', '😏', '😴', '🤡',
+    '❤️', '💔', '👍', '👎', '🙏', '🔥', '💀', '🤦', '🤷', '🥰',
+    '😎', '🤔', '😤', '🫡', '🐱', '😹', '🙀', '😿', '🐟', '🍜'
+]
+
+// Sticker emoji với nền trong suốt.
+export function emojiSticker(emoji: string): string {
+    const size = 256
+    const c = document.createElement('canvas')
+    c.width = size
+    c.height = size
+    const ctx = c.getContext('2d')!
+    ctx.font = '190px "Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif'
+    ctx.textAlign = 'center'
+    ctx.textBaseline = 'middle'
+    ctx.fillText(emoji, size / 2, size / 2 + 10)
+    return c.toDataURL('image/png')
+}

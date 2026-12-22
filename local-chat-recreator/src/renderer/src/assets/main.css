@@ -540,7 +540,6 @@ textarea {
   text-align: center;
   font-size: 9px;
   opacity: .5;
-  color: #fff;
   pointer-events: none;
 }
 
@@ -665,3 +664,115 @@ textarea {
   padding: 0 12px;
   line-height: 1.2;
 }
+
+.ph-card {
+  width: 236px;
+  max-width: 100%;
+  border-radius: 18px;
+  overflow: hidden;
+}
+
+.ph-voice {
+  padding: 10px 14px 8px;
+}
+
+.ph-vrow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: .8em;
+}
+
+.ph-vsub {
+  font-size: .75em;
+  margin-top: 8px;
+  opacity: .85;
+}
+
+.ph-map {
+  position: relative;
+  height: 112px;
+  background: #ddd;
+}
+
+.ph-map svg,
+.ph-map>img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.ph-pin {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: 2px solid #fff;
+  background: #fff;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  box-shadow: 0 2px 6px #0006;
+}
+
+.ph-pin img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.ph-cbody {
+  padding: 12px 12px;
+}
+
+.ph-ctitle {
+  font-weight: 600;
+  font-size: .95em;
+}
+
+.ph-csub {
+  font-size: .8em;
+  opacity: .7;
+  margin-top: 2px;
+}
+
+.ph-btn {
+  margin-top: 10px;
+  text-align: center;
+  font-weight: 600;
+  font-size: .85em;
+  padding: 9px 0;
+  border-radius: 10px;
+}
+
+.ph-callrow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.ph-callic {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: #ff6b81;
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+
+.ph-sticker { max-width: 130px; max-height: 130px; display: block; object-fit: cover; }
+.stk-pop { margin-top: 6px; padding: 8px; background: #17181a; border: 1px solid #444; border-radius: 8px; }
+.stk-title { font-size: 12px; opacity: .7; margin: 6px 0 4px; }
+.stk-grid { display: flex; flex-wrap: wrap; gap: 4px; }
+.stk-item { width: 40px; height: 40px; padding: 0; font-size: 24px; display: grid; place-items: center; cursor: pointer; }
+.stk-item img { max-width: 100%; max-height: 100%; }
+
+.ph-bgimg { position: absolute; inset: -40px; background-size: cover; background-position: center; z-index: 0; pointer-events: none; }
+.ph-bgdim { position: absolute; inset: 0; z-index: 0; pointer-events: none; }
+.ph-page > .ph-bar, .ph-page > .ph-body, .ph-page > .ph-mark { position: relative; z-index: 1; }
+.ph-page > .ph-mark { position: absolute; }

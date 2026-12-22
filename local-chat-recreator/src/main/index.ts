@@ -1,4 +1,4 @@
-import { app, shell, BrowserWindow, ipcMain, dialog } from 'electron'
+import { app, ipcMain, dialog, shell, BrowserWindow } from 'electron'
 import { join } from 'path'
 import { electronApp, optimizer, is } from '@electron-toolkit/utils'
 import icon from '../../resources/icon.png?asset'
@@ -42,6 +42,68 @@ function createWindow(): void {
 // initialization and is ready to create browser windows.
 // Some APIs can only be used after this event occurs.
 app.whenReady().then(() => {
+  const stickerDir = (): string => join(app.getPath('userData'), 'stickers')
+  const EXT = /\.(png|webp|jpe?g|gif|webm)$/i
+  const MIME: Record<string, string> = {
+    png: 'image/png',
+    webp: 'image/webp',
+    jpg: 'image/jpeg',
+    jpeg: 'image/jpeg',
+    gif: 'image/gif',
+    webm: 'video/webm'
+  }
+
+  ipcMain.handle('stickers:list', async () => {
+    const dir = stickerDir()
+    await fs.mkdir(dir, { recursive: true })
+    const names = (await fs.readdir(dir, { withFileTypes: true }))
+      .filter((entry) => entry.isFile() && EXT.test(entry.name))
+      .map((entry) => entry.name)
+      .sort((a, b) => a.localeCompare(b, undefined, { numeric: true }))
+    return Promise.all(names.map(async (name) => {
+      const buf = await fs.readFile(join(dir, name))
+      const ext = name.split('.').pop()!.toLowerCase()
+      return { name, dataUrl: `data:${MIME[ext]};base64,${buf.toString('base64')}` }
+    }))
+  })
+
+  ipcMain.handle('stickers:open', async () => {
+    const dir = stickerDir()
+    await fs.mkdir(dir, { recursive: true })
+    await shell.openPath(dir)
+    return dir
+  })
+
+  ipcMain.handle('stickers:import', async () => {
+    const { canceled, filePaths } = await dialog.showOpenDialog({
+      properties: ['openFile', 'multiSelections'],
+      filters: [{ name: 'Ảnh / sticker', extensions: ['png', 'webp', 'jpg', 'jpeg', 'gif', 'webm'] }]
+    })
+    if (canceled) return 0
+    const dir = stickerDir()
+    await fs.mkdir(dir, { recursive: true })
+    for (const p of filePaths) {
+      const name = p.split(/[\\\\/]/).pop()!
+      if (EXT.test(name)) await fs.copyFile(p, join(dir, name))
+    }
+    return filePaths.length
+  })
+
+  ipcMain.handle('stickers:save', async (_e, name: string, dataUrl: string) => {
+    const dir = stickerDir()
+    await fs.mkdir(dir, { recursive: true })
+    const mime = dataUrl.slice(5, dataUrl.indexOf(';'))
+    const ext = Object.keys(MIME).find((k) => MIME[k] === mime) ?? 'png'
+    let safe = name.replace(/[\\\\/:*?"<>|]/g, '_')
+    if (!EXT.test(safe)) safe += '.' + ext
+    const file = join(dir, safe)
+    try {
+      await fs.access(file)
+    } catch {
+      await fs.writeFile(file, Buffer.from(dataUrl.split(',')[1], 'base64'))
+    }
+    return true
+  })
 
   ipcMain.handle('project:load', async () => {
     try {

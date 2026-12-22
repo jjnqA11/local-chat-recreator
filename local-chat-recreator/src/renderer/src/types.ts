@@ -9,14 +9,18 @@ export type Sender = {
 export type Rect = { x: number; y: number; w: number; h: number }
 
 export type Message = {
+    sticker?: boolean
     id: string
     senderId: string
-    type: 'text' | 'image'
+    type: 'text' | 'image' | 'voice' | 'location' | 'call'
     content: string
     timestamp: string
     sourceImage?: string
     sourceId?: string
     bounds?: Rect
+
+    title?: string // tiêu đề thẻ vị trí / cuộc gọi
+    media?: string // ảnh bản đồ tùy chọn (dataURL)
 }
 
 export type SourceImage = { id: string; name: string; dataUrl: string }
@@ -24,6 +28,7 @@ export type SourceImage = { id: string; name: string; dataUrl: string }
 export type BgMode = 'solid' | 'gradient' | 'neon' | 'image'
 
 export type Project = {
+    stickers: SourceImage[]
     senders: Sender[]
     messages: Message[]
     sources: SourceImage[]
@@ -32,6 +37,7 @@ export type Project = {
     fontSize: number
     date: string
     showWatermark: boolean
+    markColor: string
 
     viewStyle: 'messenger' | 'discord'
     aspect: '9:16' | '16:9'
@@ -48,10 +54,13 @@ export type Project = {
     bgColor2: string
     bgAngle: number
     bgImage: string
+    bgBlur: number
+    bgDim: number
     glow: boolean
     meColor: string
     otherColor: string
     zoom: number
     cornerRadius: number
+    stickerRadius: number
 }
 

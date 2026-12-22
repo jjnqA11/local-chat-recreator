@@ -1,8 +1,10 @@
 import { create } from 'zustand'
 import { nanoid } from 'nanoid'
 import type { Message, Project, Rect, Sender, SourceImage } from './types'
+import { toSticker } from './stickerConvert'
 
 const initial: Project = {
+    stickers: [],
     senders: [
         { id: 'a', tag: 'a', username: 'Người A', avatar: '', color: '#f2b84b' },
         { id: 'b', tag: 'b', username: 'Người B', avatar: '', color: '#5865f2' }
@@ -15,6 +17,7 @@ const initial: Project = {
     fontSize: 16,
     date: '',
     showWatermark: true,
+    markColor: '#ffffff',
 
     viewStyle: 'messenger',
     aspect: '9:16',
@@ -31,14 +34,18 @@ const initial: Project = {
     bgColor2: '#7c3aed',
     bgAngle: 160,
     bgImage: '',
+    bgBlur: 0,
+    bgDim: 0,
     glow: true,
     meColor: '#d946ef',
     otherColor: '#2a2140',
     zoom: 0.8,
     cornerRadius: 36,
+    stickerRadius: 18,
 }
 
 type State = Project & {
+    setStickers: (s: SourceImage[]) => void
     hydrate: (p: Partial<Project>) => void
     addSources: (s: SourceImage[]) => void
     removeSource: (id: string) => void
@@ -64,8 +71,15 @@ type State = Project & {
 
 export const useStore = create<State>((set) => ({
     ...initial,
-    hydrate: (p) => set({ ...p }),
+    hydrate: (p) => set({
+        ...p,
+        markColor: p.markColor ?? initial.markColor,
+        stickerRadius: p.stickerRadius ?? initial.stickerRadius,
+        bgBlur: p.bgBlur ?? initial.bgBlur,
+        bgDim: p.bgDim ?? initial.bgDim
+    }),
     addSources: (s) => set((st) => ({ sources: [...st.sources, ...s] })),
+    setStickers: (s) => set({ stickers: s }),
     removeSource: (id) => set((st) => ({ sources: st.sources.filter((x) => x.id !== id) })),
     addMessage: (m = {}) =>
         set((st) => ({
@@ -149,12 +163,13 @@ export const useStore = create<State>((set) => ({
         })),
     setSettings: (patch) => set(patch as Partial<State>),
     reset: () =>
-        set({
+        set((st) => ({
             ...initial,
             senders: initial.senders.map((s) => ({ ...s })),
             messages: [],
-            sources: []
-        })
+            sources: [],
+            stickers: st.stickers
+        }))
 }))
 
 // Tự động lưu ra file qua Electron (lưu mọi trường dữ liệu, bỏ các hàm)
@@ -168,7 +183,9 @@ useStore.subscribe((st) => {
     if (!ready) return
     window.clearTimeout(t)
     t = window.setTimeout(() => {
-        const data = Object.fromEntries(Object.entries(st).filter(([, v]) => typeof v !== 'function'))
+        const data = Object.fromEntries(
+            Object.entries(st).filter(([k, v]) => typeof v !== 'function' && k !== 'stickers')
+        )
         window.api.saveProject(JSON.stringify(data))
     }, 500)
 })
@@ -180,3 +197,16 @@ export const fileToDataUrl = (f: File): Promise<string> =>
         r.onerror = rej
         r.readAsDataURL(f)
     })
+
+export async function refreshStickers(): Promise<void> {
+    const list = await window.api.listStickers()
+    const out: SourceImage[] = []
+    for (const s of list) {
+        try {
+            out.push({ id: s.name, name: s.name, dataUrl: await toSticker(s.name, s.dataUrl) })
+        } catch {
+            console.warn('Không đọc được sticker:', s.name)
+        }
+    }
+    useStore.getState().setStickers(out)
+}

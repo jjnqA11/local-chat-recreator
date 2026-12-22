@@ -27,7 +27,12 @@ export function SearchBox({ onClose }: { onClose: () => void }) {
         const out: { id: string; no: number; who: string; text: string }[] = []
         messages.forEach((m, i) => {
             const who = senders.find((s) => s.id === m.senderId)?.username ?? '?'
-            const body = m.type === 'text' ? m.content : `[Ảnh] ${m.sourceImage ?? ''}`
+            const body =
+                m.type === 'text'
+                    ? m.content
+                    : m.type === 'image'
+                        ? `[Ảnh] ${m.sourceImage ?? ''}`
+                        : `[${m.type}] ${m.title ?? ''} ${m.content}`
             if (fold(body).includes(k) || fold(who).includes(k)) {
                 out.push({ id: m.id, no: i + 1, who, text: body })
             }
