@@ -2,7 +2,7 @@ import { forwardRef } from 'react'
 import { useStore } from '../store'
 
 export const DiscordPreview = forwardRef<HTMLDivElement>(function DiscordPreview(_, ref) {
-    const { messages, senders, theme, width, fontSize, date, showWatermark, cornerRadius, markColor } = useStore()
+    const { messages, senders, theme, width, fontSize, date, showWatermark, cornerRadius, markColor, markText } = useStore()
     const bySender = (id: string) => senders.find((s) => s.id === id)
 
     return (
@@ -57,9 +57,9 @@ export const DiscordPreview = forwardRef<HTMLDivElement>(function DiscordPreview
                     </div>
                 )
             })}
-            {showWatermark && (
+            {showWatermark && markText.trim() && (
                 <div className="dc-mark" style={{ color: markColor }}>
-                    This chat was produced by Mồn Lèo Studio. Copyright belongs to Mồn Lèo Studio.
+                    {markText}
                 </div>
             )}        </div>
     )

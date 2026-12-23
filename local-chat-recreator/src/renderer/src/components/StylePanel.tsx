@@ -1,4 +1,4 @@
-import { useStore, fileToDataUrl } from '../store'
+import { useStore, fileToDataUrl, DEFAULT_MARK_TEXT } from '../store'
 import type { BgMode, Project } from '../types'
 
 const PRESETS: { name: string; p: Partial<Project> }[] = [
@@ -141,6 +141,16 @@ export function StylePanel({ onClose }: { onClose: () => void }) {
                 <span>Màu chữ nhãn bản quyền</span>
                 <input type="color" value={s.markColor} onChange={(e) => set({ markColor: e.target.value })} />
             </div>
+            <div className="fld" style={{ alignItems: 'flex-start' }}>
+                <span>Nội dung nhãn</span>
+                <textarea
+                    rows={3}
+                    style={{ width: 150 }}
+                    value={s.markText}
+                    onChange={(e) => set({ markText: e.target.value })}
+                />
+            </div>
+            <button onClick={() => set({ markText: DEFAULT_MARK_TEXT })}>Khôi phục nhãn mặc định</button>
 
             <h4>Nền</h4>
             <div className="presets">

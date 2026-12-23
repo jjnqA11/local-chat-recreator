@@ -184,6 +184,8 @@ textarea {
 }
 
 .dc-mark {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
   margin-top: 16px;
   font-size: .7em;
   opacity: .5;
@@ -534,6 +536,8 @@ textarea {
 }
 
 .ph-mark {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
   position: absolute;
   left: 0;
   right: 0;

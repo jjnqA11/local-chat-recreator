@@ -388,9 +388,9 @@ export function PhoneChat({
                                 ))}
                             </div>
 
-                            {st.showWatermark && (
+                            {st.showWatermark && st.markText.trim() && (
                                 <div className="ph-mark" style={{ bottom: st.showInput ? INPUT_H + 2 : 2, color: st.markColor }}>
-                                    This chat was produced by Mồn Lèo Studio. Copyright belongs to Mồn Lèo Studio.
+                                    {st.markText}
                                 </div>
                             )}
                             {st.showInput && (

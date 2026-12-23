@@ -3,6 +3,8 @@ import { nanoid } from 'nanoid'
 import type { Message, Project, Rect, Sender, SourceImage } from './types'
 import { toSticker } from './stickerConvert'
 
+export const DEFAULT_MARK_TEXT = 'This chat was produced by Mồn Lèo Studio. Copyright belongs to Mồn Lèo Studio.'
+
 const initial: Project = {
     stickers: [],
     senders: [
@@ -18,6 +20,7 @@ const initial: Project = {
     date: '',
     showWatermark: true,
     markColor: '#ffffff',
+    markText: DEFAULT_MARK_TEXT,
 
     viewStyle: 'messenger',
     aspect: '9:16',
@@ -74,6 +77,7 @@ export const useStore = create<State>((set) => ({
     hydrate: (p) => set({
         ...p,
         markColor: p.markColor ?? initial.markColor,
+        markText: p.markText ?? initial.markText,
         stickerRadius: p.stickerRadius ?? initial.stickerRadius,
         bgBlur: p.bgBlur ?? initial.bgBlur,
         bgDim: p.bgDim ?? initial.bgDim

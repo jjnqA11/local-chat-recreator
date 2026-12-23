@@ -38,6 +38,7 @@ export type Project = {
     date: string
     showWatermark: boolean
     markColor: string
+    markText: string
 
     viewStyle: 'messenger' | 'discord'
     aspect: '9:16' | '16:9'
