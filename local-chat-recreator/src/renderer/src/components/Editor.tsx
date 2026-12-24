@@ -1,6 +1,15 @@
 import { useStore, fileToDataUrl } from '../store'
 import { StickerPicker } from './StickerPicker'
 import { EMOJIS, FEMALE, GROUP_NAME, MALE, emojiAvatar, randomCast } from '../characters'
+import type { Message } from '../types'
+
+const replySummary = (m: Message): string => {
+    if (m.type === 'image') return m.sticker ? '[Sticker]' : '[Ảnh]'
+    if (m.type === 'voice') return `[Voice] ${m.content}`.trim()
+    if (m.type === 'location') return m.title || '[Vị trí]'
+    if (m.type === 'call') return m.title || '[Cuộc gọi]'
+    return m.content
+}
 
 export function Editor() {
     const s = useStore()
@@ -116,6 +125,48 @@ export function Editor() {
                             onChange={(e) => s.updateMessage(m.id, { content: e.target.value })}
                         />
                     )}
+                    <div className="reply-edit">
+                        <select
+                            value=""
+                            onChange={(e) => {
+                                const src = s.messages.find((x) => x.id === e.target.value)
+                                if (!src) return
+                                s.updateMessage(m.id, {
+                                    replyName: s.senders.find((p) => p.id === src.senderId)?.username ?? '',
+                                    replyText: replySummary(src)
+                                })
+                            }}
+                        >
+                            <option value="">↩ Trả lời tin nhắn...</option>
+                            {s.messages.filter((x) => x.id !== m.id).map((x) => (
+                                <option key={x.id} value={x.id}>
+                                    {s.senders.find((p) => p.id === x.senderId)?.username}: {replySummary(x).slice(0, 40)}
+                                </option>
+                            ))}
+                        </select>
+                        {m.replyName || m.replyText ? (
+                            <>
+                                <input
+                                    value={m.replyName ?? ''}
+                                    placeholder="Tên người được trả lời"
+                                    onChange={(e) => s.updateMessage(m.id, { replyName: e.target.value })}
+                                />
+                                <textarea
+                                    rows={2}
+                                    value={m.replyText ?? ''}
+                                    placeholder="Nội dung được trích dẫn"
+                                    onChange={(e) => s.updateMessage(m.id, { replyText: e.target.value })}
+                                />
+                                <button onClick={() => s.updateMessage(m.id, { replyName: '', replyText: '' })}>
+                                    Bỏ trích dẫn
+                                </button>
+                            </>
+                        ) : (
+                            <button onClick={() => s.updateMessage(m.id, { replyName: 'Tên', replyText: 'Nội dung' })}>
+                                + Trích dẫn nhập tay
+                            </button>
+                        )}
+                    </div>
 
                     {m.type === 'image' &&
                         (m.content ? (

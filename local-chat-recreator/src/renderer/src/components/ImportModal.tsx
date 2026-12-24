@@ -38,6 +38,11 @@ export function ImportModal({ onClose }: { onClose: () => void }) {
     const doImport = (): void => {
         const created: Sender[] = []
         const idFor: Record<string, string> = {}
+        const nameOf: Record<string, string> = {}
+        const replyNames = new Map<string, string>()
+        for (const d of drafts) {
+            if (d.replyName) replyNames.set(labelKey(d.replyName), d.replyName.trim())
+        }
         const cast = randomCast(labels.length + senders.length)
         const usedNames = new Set(senders.filter((s) => !isDefaultName(s.username)).map((s) => s.username))
         let ci = 0
@@ -54,24 +59,53 @@ export function ImportModal({ onClose }: { onClose: () => void }) {
             const choice = manual ?? defaultFor(key)
 
             if (choice === 'new') {
-                const c = auto ? nextCast() : null
+                const quotedName = replyNames.get(key)
+                const c = auto && isDefaultName(label) && !quotedName ? nextCast() : null
                 const s: Sender = {
                     id: nanoid(),
                     tag: key,
-                    username: c?.username ?? label,
+                    username: quotedName ?? c?.username ?? label,
                     avatar: c?.avatar ?? '',
                     color: c?.color ?? COLORS[(senders.length + created.length) % COLORS.length]
                 }
                 created.push(s)
                 idFor[key] = s.id
+                nameOf[key] = s.username
             } else {
                 idFor[key] = choice
                 const ex = senders.find((s) => s.id === choice)
+                nameOf[key] = ex?.username ?? label
+                if (manual === undefined && ex && ex.tag === key && !isDefaultName(label) &&
+                    labelKey(ex.username) !== key) {
+                    updateSender(ex.id, { username: label })
+                    nameOf[key] = label
+                    continue
+                }
                 // người có sẵn mà còn tên mặc định và chưa có avatar -> đặt biệt danh ngẫu nhiên
-                if (auto && manual === undefined && ex && isDefaultName(ex.username) && !ex.avatar) {
-                    updateSender(ex.id, nextCast())
+                if (manual === undefined && ex && isDefaultName(ex.username) && !ex.avatar && (auto || replyNames.has(key))) {
+                    const c = replyNames.has(key) ? { username: replyNames.get(key)! } : nextCast()
+                    updateSender(ex.id, c)
+                    nameOf[key] = c.username
                 }
             }
+        }
+
+        // Người chỉ xuất hiện trong phần trích dẫn vẫn có tên riêng trong danh sách.
+        for (const [key, name] of replyNames) {
+            if (nameOf[key]) continue
+            const existing = senders.find((s) => labelKey(s.username) === key)
+            if (existing) {
+                nameOf[key] = existing.username
+                continue
+            }
+            created.push({
+                id: nanoid(),
+                tag: key,
+                username: name,
+                avatar: '',
+                color: COLORS[(senders.length + created.length) % COLORS.length]
+            })
+            nameOf[key] = name
         }
 
         let last = defTime
@@ -90,7 +124,9 @@ export function ImportModal({ onClose }: { onClose: () => void }) {
                             ? 'Đã nhỡ cuộc gọi thoại'
                             : undefined,
                 sourceImage: d.isImage && d.text ? d.text : undefined,
-                timestamp: t
+                timestamp: t,
+                replyName: d.replyName ? (nameOf[labelKey(d.replyName)] ?? d.replyName) : undefined,
+                replyText: d.replyText || undefined
             }
         })
         importChat(created, msgs, replace)

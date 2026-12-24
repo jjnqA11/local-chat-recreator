@@ -9,6 +9,8 @@ export type Sender = {
 export type Rect = { x: number; y: number; w: number; h: number }
 
 export type Message = {
+    replyName?: string
+    replyText?: string
     sticker?: boolean
     id: string
     senderId: string

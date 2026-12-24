@@ -4,6 +4,7 @@ import { useStore, fileToDataUrl } from '../store'
 import { analyzeImage, dropOverlap, loadImage } from '../ocr'
 import { CropModal } from './CropModal'
 import type { Rect, SourceImage } from '../types'
+import { labelKey } from '../chatScript'
 
 export function SourcePanel() {
     const st = useStore()
@@ -45,8 +46,45 @@ export function SourcePanel() {
                     leftSenderId: leftId,
                     status: (s) => setStatus(`Ảnh ${i + 1}/${list.length}: ${s}`)
                 })
+                // Gán tên trích dẫn cho người gửi tin gốc.
+                const state = useStore.getState()
+                const named = [...state.senders]
+                const previous = [...state.messages]
+                const replacements = new Map<string, string>()
+                const normalizeQuote = (text: string): string =>
+                    text.normalize('NFC').toLowerCase().replace(/\s+/g, ' ').trim()
+                const isDefault = (name: string): boolean => /^(người|nguoi)\s*\S*$/i.test(name)
+                for (const message of found) {
+                    const name = message.replyName?.trim()
+                    if (name) {
+                        const quote = normalizeQuote(message.replyText ?? '')
+                        const original = quote.length >= 8
+                            ? [...previous].reverse().find((m) => m.type === 'text' &&
+                                normalizeQuote(m.content).includes(quote))
+                            : undefined
+                        const candidateId = original?.senderId ??
+                            (message.senderId === rightId ? leftId : rightId)
+                        const index = named.findIndex((s) => s.id === candidateId)
+                        if (index >= 0 && isDefault(named[index].username)) {
+                            const existing = named.find((s) => labelKey(s.username) === labelKey(name))
+                            if (existing && existing.id !== candidateId) {
+                                replacements.set(candidateId, existing.id)
+                            } else {
+                                named[index] = { ...named[index], username: name }
+                            }
+                        }
+                    }
+                    previous.push(message)
+                }
+                const remap = (m: (typeof found)[number]) => ({
+                    ...m,
+                    senderId: replacements.get(m.senderId) ?? m.senderId
+                })
+                if (replacements.size || named.some((s, index) => s !== state.senders[index])) {
+                    state.setSettings({ senders: named, messages: state.messages.map(remap) })
+                }
                 const current = useStore.getState().messages
-                addMessages(dropOverlap(current, found))
+                addMessages(dropOverlap(current, found.map(remap)))
             }
             setStatus('Xong. Kiểm tra và sửa lại ở cột giữa.')
         } catch (e) {

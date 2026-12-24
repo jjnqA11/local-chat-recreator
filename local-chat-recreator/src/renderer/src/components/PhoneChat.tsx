@@ -66,6 +66,30 @@ function Wave({ seed, color }: { seed: string; color: string }) {
     )
 }
 
+function RichText({ text, mention }: { text: string; mention: string }) {
+    return (
+        <>
+            {text.split(/(@\S+)/g).map((p, i) =>
+                p.startsWith('@') && p.length > 1 ? (
+                    <span key={i} style={{ color: mention, fontWeight: 500 }}>{p}</span>
+                ) : (
+                    <span key={i}>{p}</span>
+                )
+            )}
+        </>
+    )
+}
+
+function ReplyQuote({ m, mention }: { m: Message; mention: string }) {
+    if (!m.replyName && !m.replyText) return null
+    return (
+        <div className="ph-reply" style={{ borderColor: mention }}>
+            {m.replyName && <div className="ph-reply-name">{m.replyName}</div>}
+            {m.replyText && <div className="ph-reply-text">{m.replyText}</div>}
+        </div>
+    )
+}
+
 function Body({
     m,
     bg,
@@ -88,12 +112,15 @@ function Body({
         color: fg
     }
 
-    if (m.type === 'text')
+    if (m.type === 'text') {
+        const mention = fg === '#fff' ? '#5eb5ff' : '#0a66c2'
         return (
             <div className="ph-bubble" style={{ background: bg, color: fg, borderRadius: radius, boxShadow: shadow }}>
-                {m.content || ' '}
+                <ReplyQuote m={m} mention={mention} />
+                <RichText text={m.content || ' '} mention={mention} />
             </div>
         )
+    }
 
     if (m.type === 'image')
         return m.content ? (
@@ -227,6 +254,9 @@ function Row({
                         <div className="ph-name" style={{ color: ctx.nameColor }}>
                             {s.username}
                         </div>
+                    )}
+                    {m.type !== 'text' && (m.replyName || m.replyText) && (
+                        <ReplyQuote m={m} mention={textOn(bg) === '#fff' ? '#5eb5ff' : '#0a66c2'} />
                     )}
                     <Body m={m} bg={bg} radius={radius} glow={ctx.glow} avatar={s.avatar} stickerRadius={ctx.stickerRadius} />
                 </div>

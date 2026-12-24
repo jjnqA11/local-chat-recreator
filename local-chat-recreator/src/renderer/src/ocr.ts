@@ -37,6 +37,58 @@ export type AnalyzeOptions = {
 type Box = { x0: number; y0: number; x1: number; y1: number }
 type Line = Box & { text: string; conf: number }
 
+// Tìm vạch màu dọc bên trái tên và nội dung trích dẫn.
+function findReplyBlocks(lines: Line[], base: HTMLCanvasElement, scale: number): {
+    skip: Set<number>
+    replies: Map<number, { name: string; text: string }>
+} {
+    const skip = new Set<number>()
+    const replies = new Map<number, { name: string; text: string }>()
+    const pixels = base.getContext('2d')!.getImageData(0, 0, base.width, base.height).data
+    const blueAt = (x: number, y: number): boolean => {
+        const px = Math.round(x * scale)
+        const py = Math.round(y * scale)
+        if (px < 0 || py < 0 || px >= base.width || py >= base.height) return false
+        const i = (py * base.width + px) * 4
+        return pixels[i + 2] > 85 && pixels[i + 2] > pixels[i] * 1.3 && pixels[i + 2] > pixels[i + 1] * 1.05
+    }
+    const coverage = (x: number, y0: number, y1: number): number => {
+        let hits = 0
+        let count = 0
+        for (let y = y0; y <= y1; y += 1) {
+            if (blueAt(x, y)) hits++
+            count++
+        }
+        return count ? hits / count : 0
+    }
+    for (let i = 0; i + 2 < lines.length; i++) {
+        const name = lines[i]
+        const quote = lines[i + 1]
+        const h = name.y1 - name.y0
+        if (h < 4 || name.text.length > 40 || name.text.startsWith('@') ||
+            quote.y0 - name.y1 > h * 1.2 || Math.abs(quote.x0 - name.x0) > h) continue
+        let barX: number | undefined
+        for (let x = Math.max(0, name.x0 - h * 1.5); x < name.x0 - h * 0.1; x += 0.5) {
+            if (coverage(x, name.y0, quote.y1) >= 0.65 &&
+                coverage(x, name.y0, name.y1) >= 0.5 && coverage(x, quote.y0, quote.y1) >= 0.5) {
+                barX = x
+                break
+            }
+        }
+        if (barX === undefined) continue
+        let end = i + 1
+        while (end + 1 < lines.length - 1 && end < i + 3 &&
+            lines[end + 1].y0 - lines[end].y1 <= h * 1.2 &&
+            coverage(barX, lines[end + 1].y0, lines[end + 1].y1) >= 0.5) end++
+        const body = end + 1
+        if (body >= lines.length || lines[body].y0 - lines[end].y1 > h * 2) continue
+        for (let j = i; j <= end; j++) skip.add(j)
+        replies.set(body, { name: name.text.trim(), text: lines.slice(i + 1, end + 1).map((l) => l.text).join('\n') })
+        i = end
+    }
+    return { skip, replies }
+}
+
 const TIME_RE = /^\d{1,2}[:.]\d{2}$/
 
 // ---------- xử lý ảnh ----------
@@ -287,11 +339,12 @@ export async function analyzeImage(src: SourceImage, opt: AnalyzeOptions): Promi
     }
     uniq.sort((a, b) => a.y0 - b.y0)
     timeAt.sort((a, b) => a.y - b.y)
+    const { skip, replies } = findReplyBlocks(uniq, base, scale)
 
     // Gộp dòng thành tin nhắn, xác định người gửi theo trái/phải
     const msgs: Message[] = []
     let currentTime = ''
-    let cur: { side: 'left' | 'right'; lines: Line[] } | null = null
+    let cur: { side: 'left' | 'right'; lines: Line[]; reply?: { name: string; text: string } } | null = null
     const flush = (): void => {
         if (!cur) return
         const x0 = Math.min(...cur.lines.map((l) => l.x0))
@@ -305,6 +358,8 @@ export async function analyzeImage(src: SourceImage, opt: AnalyzeOptions): Promi
             senderId: cur.side === 'right' ? opt.rightSenderId : opt.leftSenderId,
             type: 'text',
             content: cur.lines.map((l) => l.text).join('\n'),
+            replyName: cur.reply?.name,
+            replyText: cur.reply?.text,
             timestamp: currentTime || '12:00',
             sourceId: src.id,
             sourceImage: src.name,
@@ -313,15 +368,20 @@ export async function analyzeImage(src: SourceImage, opt: AnalyzeOptions): Promi
         cur = null
     }
 
-    for (const l of uniq) {
+    for (let i = 0; i < uniq.length; i++) {
+        if (skip.has(i)) {
+            flush()
+            continue
+        }
+        const l = uniq[i]
         const side: 'left' | 'right' = W - l.x1 < l.x0 ? 'right' : 'left'
         const lh = l.y1 - l.y0
         const prev = cur?.lines[cur.lines.length - 1]
-        if (cur && prev && cur.side === side && l.y0 - prev.y1 < lh * 0.6) {
+        if (cur && prev && !replies.has(i) && cur.side === side && l.y0 - prev.y1 < lh * 0.6) {
             cur.lines.push(l)
         } else {
             flush()
-            cur = { side, lines: [l] }
+            cur = { side, lines: [l], reply: replies.get(i) }
         }
     }
     flush()
