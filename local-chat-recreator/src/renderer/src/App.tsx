@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { toPng } from 'html-to-image'
+import { capturePage } from './exportTrim'
 import { useStore, markReady, refreshStickers } from './store'
 import { Editor } from './components/Editor'
 import { SourcePanel } from './components/SourcePanel'
@@ -21,6 +22,10 @@ export default function App() {
   const aspect = useStore((s) => s.aspect)
   const hydrate = useStore((s) => s.hydrate)
   const reset = useStore((s) => s.reset)
+  const trimPages = useStore((s) => s.trimPages)
+  const trimPad = useStore((s) => s.trimPad)
+  const trimKeepHeader = useStore((s) => s.trimKeepHeader)
+  const cornerRadius = useStore((s) => s.cornerRadius)
 
   useEffect(() => {
     const load = async (): Promise<void> => {
@@ -81,8 +86,18 @@ export default function App() {
       const ratio = (1920 + 0.001) / Math.max(W, H)
       const nodes = pagesRef.current.filter((n): n is HTMLDivElement => !!n)
       const urls: string[] = []
-      for (const n of nodes) {
-        urls.push(await toPng(n, { pixelRatio: ratio, cacheBust: true, width: W, height: H }))
+      for (let i = 0; i < nodes.length; i++) {
+        urls.push(
+          await capturePage(nodes[i], {
+            W,
+            H,
+            ratio,
+            trim: trimPages.includes(i),
+            pad: trimPad,
+            keepHeader: trimKeepHeader,
+            radius: cornerRadius
+          })
+        )
       }
       if (urls.length === 1) await window.api.exportPng(urls[0])
       else if (urls.length > 1) await window.api.exportPngs(urls)
@@ -113,7 +128,11 @@ export default function App() {
           <Editor />
         </section>
         <section className="preview-wrap">
-          {viewStyle === 'discord' ? <DiscordPreview ref={previewRef} /> : <PhoneChat pagesRef={pagesRef} />}
+          {viewStyle === 'discord' ? (
+            <DiscordPreview ref={previewRef} />
+          ) : (
+            <PhoneChat pagesRef={pagesRef} />
+          )}
         </section>
       </main>
       {showStyle && <StylePanel onClose={() => setShowStyle(false)} />}
